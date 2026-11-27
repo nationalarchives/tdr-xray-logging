@@ -1,5 +1,23 @@
 name: TDR Tag and pre deploy X-ray logging
 on:
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: 'Build a dev snapshot from the current branch instead of the next release version'
+        type: boolean
+        required: false
+        default: false
+      environment:
+        type: choice
+        description: 'Environment'
+        required: true
+        options:
+          - intg
+          - staging
+          - prod
+          - dev
+          - drdev
+        default: 'drdev'
   push:
     branches:
       - main
@@ -9,27 +27,29 @@ jobs:
     permissions:
       contents: write
       id-token: write
-    uses: nationalarchives/tdr-github-actions/.github/workflows/ecs_build.yml@b98899c2acfaf872e0053671743a5b1284b0dab0 # v0.0.43
+    uses: nationalarchives/tdr-github-actions/.github/workflows/ecs_build.yml@714115ab533f9f6b0b4fed5a4293e9d57c2b89d8 # v0.0.43
     with:
       repo-name: tdr-xray-logging
       image-name: aws-otel-collector
+      environment: ${{ inputs.environment }}
+      snapshot: ${{ inputs.snapshot }}
     secrets:
       MANAGEMENT_ACCOUNT: ${{ secrets.MANAGEMENT_ACCOUNT }}
       WORKFLOW_PAT: ${{ secrets.WORKFLOW_PAT }}
       WIZ_CLIENT_ID: ${{ secrets.WIZ_CLIENT_ID }}
       WIZ_CLIENT_SECRET: ${{ secrets.WIZ_CLIENT_SECRET }}
       WIZ_PROJECT_ID: ${{ secrets.WIZ_PROJECT_TDR }}
-  deploy:
-    needs: pre-deploy
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: gh workflow run deploy.yml -f environment=intg -f to-deploy=$NEXT_VERSION
-        env:
-          GITHUB_TOKEN: ${{ secrets.WORKFLOW_PAT }}
-          NEXT_VERSION: ${{ needs.pre-deploy.outputs.next-version }}
+#  deploy:
+#    needs: pre-deploy
+#    runs-on: ubuntu-latest
+#    permissions:
+#      contents: write
+#      id-token: write
+#    steps:
+#      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+#        with:
+#          persist-credentials: false
+#      - run: gh workflow run deploy.yml -f environment=intg -f to-deploy=$NEXT_VERSION
+#        env:
+#          GITHUB_TOKEN: ${{ secrets.WORKFLOW_PAT }}
+#          NEXT_VERSION: ${{ needs.pre-deploy.outputs.next-version }}
